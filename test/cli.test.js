@@ -51,6 +51,23 @@ test('help and version', function () {
   assert.equal(version.stdout.trim(), require('../package.json').version);
 });
 
+test('grok prompt is pasteable and refuses a vague idea', function () {
+  var help = run(['--help']);
+  assert.match(help.stdout, /--grok/);
+  var vague = run(['--grok', '做个app']);
+  assert.equal(vague.status, 0);
+  assert.match(vague.stderr, /先提问/);
+  assert.match(vague.stdout, /不要写代码/);
+  assert.match(vague.stdout, /Grok/);
+  assert.doesNotMatch(vague.stdout, /请实现最小可运行版本/);
+  var built = run(['--grok', '我想做一个能自动总结 GitHub PR 的工具']);
+  assert.equal(built.status, 0);
+  assert.match(built.stdout, /验收对照/);
+  assert.match(built.stdout, /US-1/);
+  var both = run(['--json', '--grok', 'x']);
+  assert.notEqual(both.status, 0);
+});
+
 test('json, prompt conflict, and unknown flag', function () {
   var json = run(['--json', '我想做一个能自动总结 GitHub PR 的工具']);
   assert.equal(json.status, 0);

@@ -145,8 +145,8 @@ Do not add accounts or sync unless the idea itself changes.
 
 ## Hand-off
 
-Paste this file to an implementer and add:
+Run `idea-to-spec --grok` and paste the whole prompt into Grok. Do not add “finish the product”.
 
 > Implement P0 only. Do not build non-goals. You may swap the suggested stack, but you may not relax a boundary. On a failed fetch, say so. Do not invent the result.
 
-Or run `idea-to-spec --prompt` to generate a prompt that already contains this spec.
+When confidence is low, the prompt tells Grok to ask first. Do not write code from that output.

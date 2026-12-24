@@ -1,7 +1,7 @@
 {
   "name": "idea-to-spec",
-  "version": "0.1.0",
-  "description": "把一句话想法编译成可开工的规格。离线、零依赖、结果可测试。",
+  "version": "0.1.1",
+  "description": "把模糊的想法收成技术规格、用户故事和验收标准。离线，可直接交给 Grok。",
   "bin": {
     "idea-to-spec": "src/cli.js"
   },

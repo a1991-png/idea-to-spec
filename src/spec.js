@@ -7,6 +7,10 @@
  * only from words that are actually in the idea.
  *
  * The CLI and the browser demo both load this file. Keep it free of Node APIs.
+ *
+ * renderPrompt() is the text you paste into Grok. It asks for the smallest
+ * running version and a test per acceptance check. Low confidence asks
+ * questions instead of requesting code. This file does not call Grok.
  */
 (function (root, factory) {
   'use strict';
@@ -16,7 +20,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var VERSION = '0.1.0';
+  var VERSION = '0.1.1';
 
   var ZH_LEADS = [
     '请帮我做一款', '请帮我做一个', '请帮我做个', '请帮我做',
@@ -1530,46 +1534,72 @@
     section(lines, H.milestones, miles);
     if (opt.handoff !== false) {
       section(lines, H.handoff, lang === 'en'
-        ? ['Paste this file to an implementer and add:', '', '> Implement P0 only. Do not build non-goals. You may swap the suggested stack, but you may not relax a boundary. On a failed fetch, say so. Do not invent the result.', '', 'Or run `idea-to-spec --prompt` to generate a prompt that already contains this spec.']
-        : ['把本文件整段交给实现者，并加上这句：', '', '> 只实现 P0。非目标不要做。技术方案可以换，但不能放宽边界。外部数据失败时说明原因，不要编造结果。', '', '也可以运行 `idea-to-spec --prompt`，得到一份已经嵌进本规格的提示词。']);
+        ? ['Run `idea-to-spec --grok` and paste the whole prompt into Grok. Do not add “finish the product”.', '', '> Implement P0 only. Do not build non-goals. You may swap the suggested stack, but you may not relax a boundary. On a failed fetch, say so. Do not invent the result.', '', 'When confidence is low, the prompt tells Grok to ask first. Do not write code from that output.']
+        : ['运行 `idea-to-spec --grok`，把整段提示词粘贴到 Grok。不要再补一句「把产品做完整」。', '', '> 只实现 P0。非目标不要做。技术方案可以换，但不能放宽边界。外部数据失败时说明原因，不要编造结果。', '', '置信度低时，提示词会要求 Grok 先提问。那份输出不要拿去写代码。']);
     }
     return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim() + '\n';
   }
 
   function renderPrompt(spec) {
     var body = renderMarkdown(spec, { handoff: false }).trim();
-    if (spec.language === 'en') {
-      return [
-        'You are the implementer, not a product expander. Build the smallest running version and add tests that lock the acceptance checks.',
-        '',
-        'Rules:',
-        '- Implement P0 requirements only. Do not sneak in P1.',
-        '- Do not build anything listed under non-goals.',
-        '- You may replace the suggested technical approach. You may not relax a non-goal or drop a P0.',
-        '- If input is empty, data is missing, permission is denied, or a call times out, say so. Never invent the result.',
-        '- Behavior that is not a functional requirement does not get built.',
-        '',
-        'Spec:',
-        '',
-        body,
-        ''
-      ].join('\n');
+    var en = spec.language === 'en';
+    var head;
+    if (spec.confidence === 'low') {
+      head = en
+        ? [
+          'Paste this whole prompt into Grok. Do not add a sentence that asks to expand the product.',
+          '',
+          'You are the implementer, not a product expander. Confidence is low, so do not write code.',
+          'Ask the open questions one at a time and wait. This file is not a build contract.',
+          'Do not invent user stories, screens, or a stack.'
+        ]
+        : [
+          '把下面整段粘贴到 Grok。不要再加一句「帮我把产品做完整」。',
+          '',
+          '你是实现者，不是产品扩写器。置信度低，所以不要写代码。',
+          '按开放问题向我提问，一次一个，等我回答。这不是开工合同。',
+          '不要补用户故事、页面或技术栈。'
+        ];
+    } else {
+      head = en
+        ? [
+          'Paste this whole prompt into Grok. Do not add a sentence that asks to expand the product.',
+          '',
+          'You are the implementer, not a product expander. Build the smallest running version and add tests that lock the acceptance checks.',
+          'This spec is the contract before code, for one developer or a small team. It is not a roadmap.',
+          '',
+          'Rules:',
+          '- Implement P0 requirements only. Do not sneak in P1.',
+          '- Do not build anything listed under non-goals.',
+          '- You may replace the suggested technical approach. You may not relax a non-goal or drop a P0.',
+          '- If input is empty, data is missing, permission is denied, or a call times out, say so. Never invent the result.',
+          '- Behavior that is not a functional requirement does not get built.',
+          '',
+          'Reply in this order:',
+          '1. Acceptance map: each check (US-n.m) names the test that locks it, or says “cannot, because…”.',
+          '2. The smallest running code.',
+          '3. The non-goals you did not build.'
+        ]
+        : [
+          '把下面整段粘贴到 Grok。不要再加一句「帮我把产品做完整」。',
+          '',
+          '你是实现者，不是产品扩写器。请实现最小可运行版本，并写上能锁住验收标准的测试。',
+          '这是写代码前的合同，给独立开发者或小团队锁范围。不要把它扩成路线图。',
+          '',
+          '规则：',
+          '- 只做优先级 P0 的功能需求。P1 不要顺手做。',
+          '- 非目标里的东西不要加。',
+          '- 「技术方案（建议）」可以换实现，但不能放宽非目标，也不能删掉 P0。',
+          '- 输入为空、数据读不到、权限不足或超时时，说明原因。禁止编造结果。',
+          '- 没写进功能需求的行为，都不要做。',
+          '',
+          '按这个顺序回复：',
+          '1. 验收对照：每一条验收标准（US-n.m）对应哪个测试；做不到就写「做不到，因为…」。',
+          '2. 最小可运行的代码。',
+          '3. 你故意没做的非目标。'
+        ];
     }
-    return [
-      '你是实现者，不是产品扩写器。请实现最小可运行版本，并写上能锁住验收标准的测试。',
-      '',
-      '规则：',
-      '- 只做优先级 P0 的功能需求。P1 不要顺手做。',
-      '- 非目标里的东西不要加。',
-      '- 「技术方案（建议）」可以换实现，但不能放宽非目标，也不能删掉 P0。',
-      '- 输入为空、数据读不到、权限不足或超时时，说明原因。禁止编造结果。',
-      '- 没写进功能需求的行为，都不要做。',
-      '',
-      '规格：',
-      '',
-      body,
-      ''
-    ].join('\n');
+    return head.concat(['', en ? 'Spec:' : '规格：', '', body, '']).join('\n');
   }
 
   return {
