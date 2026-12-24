@@ -1,56 +1,103 @@
 # idea-to-spec
 
-把模糊的想法快速变成清晰的技术规格、用户故事和验收标准。
+把一句话想法编译成一份可以开工的规格：问题、用户故事、验收标准、非目标、风险，以及一段给编程助手的提示词。
 
-专为独立开发者和小团队设计，帮助你在写第一行代码前把需求理清楚。
+它离线运行，没有依赖，也不调用模型。同一句话每次输出一样，所以规格可以被测试，而不是每次润色成不同的样子。
 
-## 为什么需要这个工具？
+它不会把任何想法扩写成一份看起来很满的 PRD。没写到的功能会进非目标或开放问题。句子太短时，它拒绝装成开工合同。
 
-很多时候我们有一个想法，但直接开始写代码容易跑偏。这个工具帮你：
+## 安装
 
-- 把一句话的想法扩展成结构化的技术规格
-- 自动生成用户故事和验收标准
-- 列出潜在风险和边界情况
-- 输出可以直接丢给 Grok / Grok Build 继续开发的格式
-
-## 快速开始
-
-### 方式一：直接使用（无需安装）
-
-打开 `examples/demo.html`，在浏览器里即可使用（纯前端，无后端）。
-
-### 方式二：命令行使用
+需要 Node.js 18 或更新版本。没有要安装的包。
 
 ```bash
+git clone https://github.com/a1991-png/idea-to-spec.git
+cd idea-to-spec
 node src/cli.js "我想做一个能自动总结 GitHub PR 的工具"
 ```
 
-## 如何配合 Grok 使用
+可选地挂到 PATH：
 
-1. 用这个工具生成结构化规格
-2. 把输出结果直接复制给 Grok 或 Grok Build
-3. 让 Grok 根据规格开始写代码
-
-示例提示词已内置在工具中。
-
-## 项目结构
-
-```
-idea-to-spec/
-├── src/
-│   └── cli.js          # 命令行版本
-├── examples/
-│   └── demo.html       # 浏览器可视化版本
-├── README.md
-└── LICENSE
+```bash
+npm link
+idea-to-spec --help
 ```
 
-## 适合谁用？
+## 命令行
 
-- 想申请 Grok for Builders 的开发者（可作为作品提交）
-- 独立开发者 / 一人公司
-- 需要快速理清需求再开始编码的人
+```bash
+node src/cli.js [选项] "<想法>"
+echo "<想法>" | node src/cli.js
+```
+
+| 选项 | 作用 |
+| --- | --- |
+| `-o, --out <file>` | 写入文件。路径打印在 stderr，不污染 stdout |
+| `-j, --json` | 输出 JSON |
+| `-p, --prompt` | 只输出给编程助手的提示词 |
+| `-l, --lang <auto\|zh\|en>` | 强制输出语言。默认按原话判断 |
+| `--strict` | 置信度为低时退出码 2 |
+| `--serve [port]` | 打开浏览器演示，默认端口 4173 |
+| `-h`, `-v` | 帮助、版本 |
+
+浏览器演示和命令行用的是同一份 [`src/spec.js`](src/spec.js)。不要在 HTML 里再写一套规则。
+
+```bash
+node src/cli.js --serve
+```
+
+也可以直接打开 [`examples/demo.html`](examples/demo.html)。如果页面说编译器没有加载，用上面的命令，不要用会拦本地脚本的方式打开。
+
+## 输出里有什么
+
+一份规格固定包含：问题、目标用户、假设、目标、非目标、用户故事、功能需求、验收标准、核心对象、关键流程、技术方案（建议）、风险、开放问题、里程碑。
+
+三个可以直接读的例子：
+
+- [GitHub PR 摘要](examples/output/github-pr.md)
+- [证书和域名到期](examples/output/expiry-monitor.md)
+- [本机待办](examples/output/local-todo.md)
+
+「技术方案」整段都可以换掉。非目标和 P0 不能放宽。外部数据失败时要说明原因，不能编造。
+
+## 交给编程助手
+
+```bash
+node src/cli.js --prompt "我想做一个能自动总结 GitHub PR 的工具"
+```
+
+提示词要求对方只做 P0，不要做非目标，失败时不要填假结果。把输出贴给 Grok 或其他实现者即可。
+
+置信度低时，stderr 会说明这是提问清单。先改原话再生成，不要把那份输出拿去写代码。`--strict` 会用退出码 2 拦住它。
+
+## 测试
+
+```bash
+node --test
+```
+
+没有网络，也没有第三方包。测试锁住三件事：例子和编译器一致、模糊输入不会变成功能清单、演示服务不会把点文件送出去。
+
+改了 `src/spec.js` 或 `examples/demo.html` 的页面之后：
+
+```bash
+npm run examples
+node --test
+```
+
+`examples/demo.html` 里 `SPEC:START` 和 `SPEC:END` 之间的脚本是生成的。改规则请改 `src/spec.js`。
+
+## 目录
+
+```
+src/spec.js            编译器，CLI 和浏览器共用
+src/cli.js             命令行和本地演示服务
+examples/demo.html     浏览器演示（内嵌同一份编译器）
+examples/ideas         示例原话
+examples/output        示例规格，测试会核对
+test                   node --test
+```
 
 ## 许可证
 
-MIT
+[MIT](LICENSE)

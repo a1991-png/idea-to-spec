@@ -1,0 +1,35 @@
+{
+  "name": "idea-to-spec",
+  "version": "0.1.0",
+  "description": "把一句话想法编译成可开工的规格。离线、零依赖、结果可测试。",
+  "bin": {
+    "idea-to-spec": "src/cli.js"
+  },
+  "main": "src/spec.js",
+  "files": [
+    "src",
+    "examples/demo.html",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/cli.js",
+    "demo": "node src/cli.js --serve",
+    "examples": "node scripts/render-examples.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/a1991-png/idea-to-spec.git"
+  },
+  "keywords": [
+    "spec",
+    "prd",
+    "cli",
+    "planning"
+  ]
+}

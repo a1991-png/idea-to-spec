@@ -1,0 +1,1 @@
+A local-first todo for indie hackers. No accounts. Capture a task, mark it done, keep it on this device.
