@@ -19,7 +19,8 @@ var HELP = [
   '选项:',
   '  -o, --out <file>     把结果写入文件（日志走 stderr）',
   '  -j, --json           输出 JSON',
-  '  -p, --prompt, --grok 输出可直接粘贴给 Grok 的提示词',
+  '  -p, --prompt         输出可粘贴给编程助手的提示词',
+  '      --grok           同 --prompt',
   '  -l, --lang <auto|zh|en>',
   '      --strict         置信度为低时以状态码 2 退出',
   '      --serve [port]   在本机打开浏览器演示（默认 4173）',
@@ -28,7 +29,7 @@ var HELP = [
   '',
   '例子:',
   '  node src/cli.js "我想做一个能自动总结 GitHub PR 的工具"',
-  '  node src/cli.js --grok "我想做一个能自动总结 GitHub PR 的工具"',
+  '  node src/cli.js --prompt "我想做一个能自动总结 GitHub PR 的工具"',
   '  node src/cli.js --serve',
   ''
 ].join('\n');
@@ -210,7 +211,7 @@ async function main() {
   var result = render(idea, args);
   if (result.compiled.confidence === 'low') {
     process.stderr.write(args.prompt
-      ? '置信度低：提示词会让 Grok 先提问，不要拿去写代码。\n'
+      ? '置信度低：提示词会要求先提问，不要拿去写代码。\n'
       : '置信度低：这是提问清单，不是开工合同。\n');
     if (args.strict) process.exitCode = 2;
   }

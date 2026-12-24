@@ -102,8 +102,9 @@ test('same idea is deterministic and prompt stays bounded', function () {
   var prompt = spec.renderPrompt(spec.compileSpec(idea));
   assert.match(prompt, /P0/);
   assert.match(prompt, /GitHub PR/);
-  assert.match(prompt, /Grok/);
+  assert.match(prompt, /编程助手/);
   assert.match(prompt, /验收对照/);
+  assert.doesNotMatch(prompt, /粘贴到 Grok|粘贴给 Grok/);
   assert.ok(prompt.length < 40000);
   assert.equal(prompt.split('你是实现者').length, 2);
   var vague = spec.renderPrompt(spec.compileSpec('做个app'));
@@ -121,6 +122,6 @@ test('checked-in examples and demo match the compiler', function () {
   disk.ideas.forEach(function (idea) {
     assert.ok(disk.demo.includes(idea.text), idea.file);
   });
-  assert.match(disk.demo, /复制给 Grok/);
+  assert.match(disk.demo, /复制提示词/);
   assert.match(disk.demo, /renderPrompt/);
 });

@@ -145,8 +145,8 @@ Do not add accounts or sync unless the idea itself changes.
 
 ## Hand-off
 
-Run `idea-to-spec --grok` and paste the whole prompt into Grok. Do not add “finish the product”.
+Run `idea-to-spec --prompt` and paste the whole prompt to a coding agent. Do not add “finish the product”.
 
 > Implement P0 only. Do not build non-goals. You may swap the suggested stack, but you may not relax a boundary. On a failed fetch, say so. Do not invent the result.
 
-When confidence is low, the prompt tells Grok to ask first. Do not write code from that output.
+When confidence is low, the prompt says to ask first. Do not write code from that output.

@@ -8,9 +8,9 @@
  *
  * The CLI and the browser demo both load this file. Keep it free of Node APIs.
  *
- * renderPrompt() is the text you paste into Grok. It asks for the smallest
+ * renderPrompt() is the text you paste to a coding agent. It asks for the smallest
  * running version and a test per acceptance check. Low confidence asks
- * questions instead of requesting code. This file does not call Grok.
+ * questions instead of requesting code. This file does not call a model.
  */
 (function (root, factory) {
   'use strict';
@@ -20,7 +20,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var VERSION = '0.1.1';
+  var VERSION = '0.1.2';
 
   var ZH_LEADS = [
     '请帮我做一款', '请帮我做一个', '请帮我做个', '请帮我做',
@@ -1534,8 +1534,8 @@
     section(lines, H.milestones, miles);
     if (opt.handoff !== false) {
       section(lines, H.handoff, lang === 'en'
-        ? ['Run `idea-to-spec --grok` and paste the whole prompt into Grok. Do not add “finish the product”.', '', '> Implement P0 only. Do not build non-goals. You may swap the suggested stack, but you may not relax a boundary. On a failed fetch, say so. Do not invent the result.', '', 'When confidence is low, the prompt tells Grok to ask first. Do not write code from that output.']
-        : ['运行 `idea-to-spec --grok`，把整段提示词粘贴到 Grok。不要再补一句「把产品做完整」。', '', '> 只实现 P0。非目标不要做。技术方案可以换，但不能放宽边界。外部数据失败时说明原因，不要编造结果。', '', '置信度低时，提示词会要求 Grok 先提问。那份输出不要拿去写代码。']);
+        ? ['Run `idea-to-spec --prompt` and paste the whole prompt to a coding agent. Do not add “finish the product”.', '', '> Implement P0 only. Do not build non-goals. You may swap the suggested stack, but you may not relax a boundary. On a failed fetch, say so. Do not invent the result.', '', 'When confidence is low, the prompt says to ask first. Do not write code from that output.']
+        : ['运行 `idea-to-spec --prompt`，把整段提示词粘贴给编程助手。不要再补一句「把产品做完整」。', '', '> 只实现 P0。非目标不要做。技术方案可以换，但不能放宽边界。外部数据失败时说明原因，不要编造结果。', '', '置信度低时，提示词会要求先提问。那份输出不要拿去写代码。']);
     }
     return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim() + '\n';
   }
@@ -1547,14 +1547,14 @@
     if (spec.confidence === 'low') {
       head = en
         ? [
-          'Paste this whole prompt into Grok. Do not add a sentence that asks to expand the product.',
+          'Paste this whole prompt to a coding agent. Do not add a sentence that asks to expand the product.',
           '',
           'You are the implementer, not a product expander. Confidence is low, so do not write code.',
           'Ask the open questions one at a time and wait. This file is not a build contract.',
           'Do not invent user stories, screens, or a stack.'
         ]
         : [
-          '把下面整段粘贴到 Grok。不要再加一句「帮我把产品做完整」。',
+          '把下面整段粘贴给编程助手。不要再加一句「帮我把产品做完整」。',
           '',
           '你是实现者，不是产品扩写器。置信度低，所以不要写代码。',
           '按开放问题向我提问，一次一个，等我回答。这不是开工合同。',
@@ -1563,7 +1563,7 @@
     } else {
       head = en
         ? [
-          'Paste this whole prompt into Grok. Do not add a sentence that asks to expand the product.',
+          'Paste this whole prompt to a coding agent. Do not add a sentence that asks to expand the product.',
           '',
           'You are the implementer, not a product expander. Build the smallest running version and add tests that lock the acceptance checks.',
           'This spec is the contract before code, for one developer or a small team. It is not a roadmap.',
@@ -1581,7 +1581,7 @@
           '3. The non-goals you did not build.'
         ]
         : [
-          '把下面整段粘贴到 Grok。不要再加一句「帮我把产品做完整」。',
+          '把下面整段粘贴给编程助手。不要再加一句「帮我把产品做完整」。',
           '',
           '你是实现者，不是产品扩写器。请实现最小可运行版本，并写上能锁住验收标准的测试。',
           '这是写代码前的合同，给独立开发者或小团队锁范围。不要把它扩成路线图。',
