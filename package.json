@@ -1,7 +1,7 @@
 {
   "name": "idea-to-spec",
-  "version": "0.1.2",
-  "description": "把模糊的想法收成技术规格、用户故事和验收标准。离线，并生成可粘贴的提示词。",
+  "version": "0.1.3",
+  "description": "把模糊的想法收成规格。普通人看白话说明，编程助手拿完整提示词。离线。",
   "bin": {
     "idea-to-spec": "src/cli.js"
   },

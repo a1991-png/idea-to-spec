@@ -20,7 +20,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var VERSION = '0.1.2';
+  var VERSION = '0.1.3';
 
   var ZH_LEADS = [
     '请帮我做一款', '请帮我做一个', '请帮我做个', '请帮我做',
@@ -1137,14 +1137,14 @@
     }
     if (!stories.length) {
       stories.push(story(
-        tt(meta, '走完主路径', 'Finish the main path'),
+        tt(meta, '按原话做出能看见的结果', 'Get a result you can see'),
         meta.actor,
-        tt(meta, '把「' + meta.name + '」做完一次', 'to get through “' + meta.name + '” once'),
-        tt(meta, '判断这是不是该继续做的东西', 'I can tell whether it is worth continuing'),
+        tt(meta, '按「' + meta.name + '」做完一次，并看到结果', 'to finish “' + meta.name + '” once and see the result'),
+        tt(meta, '判断这是不是我想要的', 'I can tell whether this is what I wanted'),
         [
-          tt(meta, 'Given 一个符合原话的输入', 'Given an input that matches the idea'),
-          tt(meta, 'When 主路径走完', 'When the main path finishes'),
-          tt(meta, 'Then 结果还在，并且能指出它对应原话的哪一句', 'Then the result is still there and points at the sentence it came from')
+          tt(meta, 'Given 我按原话准备的内容', 'Given the content from the idea'),
+          tt(meta, 'When 我做完这一次', 'When I finish this once'),
+          tt(meta, 'Then 结果留在屏幕上，并且能对上原话', 'Then the result stays on screen and matches the sentence')
         ]));
     }
     if (!entities.length) {
@@ -1199,6 +1199,9 @@
     var bits = [];
     if (domain) bits.push(domain);
     if (labels.length) bits.push(labels.join(meta.language === 'en' ? ', ' : '、'));
+    if (!bits.length) {
+      return tt(meta, '原话没有对上现成的功能类型，所以只保留你写出的句子。', 'Nothing matched a known feature, so only the sentences you wrote are kept.');
+    }
     return tt(meta,
       '按原话识别到：' + bits.join('；') + '。没写到的功能不会帮你补上。',
       'Read from the idea: ' + bits.join('; ') + '. Features you did not mention are not filled in.');
@@ -1602,11 +1605,67 @@
     return head.concat(['', en ? 'Spec:' : '规格：', '', body, '']).join('\n');
   }
 
+  function storySentence(spec, item) {
+    var unnamed = /还没写明|unspecified/i.test(item.as || '');
+    var as = unnamed ? (spec.language === 'en' ? 'someone using it' : '使用它的人') : item.as;
+    if (spec.language === 'en') {
+      return 'As ' + (unnamed ? as : englishAs(as)) + ', I want ' + item.want + ', so that ' + item.soThat + '.';
+    }
+    return '作为' + as + '，我希望' + item.want + '，以便' + item.soThat + '。';
+  }
+
+  function renderPlain(spec) {
+    var en = spec.language === 'en';
+    var lang = en ? 'en' : 'zh';
+    var lines = [];
+    function add(title, body) {
+      lines.push('## ' + title, '');
+      body.forEach(function (line) { lines.push(line); });
+      lines.push('');
+    }
+    lines.push('# ' + (spec.name || (en ? 'Untitled' : '未命名')), '');
+    if (spec.oneLiner) lines.push(spec.oneLiner, '');
+    if (spec.warning) lines.push(spec.warning, '');
+    lines.push((en ? 'How sure: ' : '把握：') + confidenceWord(lang, spec.confidence));
+    if (spec.confidenceReason) lines.push(spec.confidenceReason);
+    lines.push('');
+    add(en ? 'What this is' : '这是什么', [spec.problem || (en ? 'Nothing was said yet.' : '还没有说出要做什么。')]);
+    var people = (spec.audience || []).map(function (item) {
+      if (/还没写明|unspecified/i.test(item.label || '')) {
+        return '- ' + (en ? 'Not named yet. Treat it as for yourself until you say who.' : '还没写是谁。先当成你自己用。');
+      }
+      return '- ' + item.label + (item.inferred ? (en ? ' (guessed from the sentence)' : '（按原话猜的）') : '');
+    });
+    add(en ? 'Who it is for' : '谁会用', people.length ? people : ['- ' + (en ? 'Not said.' : '还没写。')]);
+    var goals = (spec.goals || []).map(function (goal, index) { return (index + 1) + '. ' + goal; });
+    add(en ? 'Done looks like this' : '做成这样算完成', goals.length ? goals : [en ? 'Not written yet.' : '还没有。']);
+    var uses = [];
+    (spec.stories || []).forEach(function (item, index) {
+      if (index) uses.push('');
+      uses.push('### ' + item.title, '', storySentence(spec, item), '', en ? 'You can check it off when:' : '这样算做到了：');
+      if (item.acceptance && item.acceptance.length) {
+        item.acceptance.forEach(function (line) { uses.push('- ' + line); });
+      } else {
+        uses.push('- ' + (en ? 'Not written yet.' : '还没写。'));
+      }
+    });
+    add(en ? 'How you would use it' : '你会怎么用', uses.length ? uses : [en ? 'No story yet.' : '还没有。']);
+    var skipped = (spec.nonGoals || []).map(function (line) { return '- ' + line; });
+    add(en ? 'Leave these out for now' : '先不要做', skipped.length ? skipped : ['- ' + (en ? 'Nothing listed.' : '没有。')]);
+    var open = (spec.openQuestions || []).map(function (line, index) { return (index + 1) + '. ' + line; });
+    add(en ? 'Not decided yet' : '还没定', open.length ? open : [en ? 'Nothing open.' : '没有。']);
+    lines.push(en
+      ? 'Priorities, risks, and the prompt for a coding agent stay in the full spec.'
+      : '编号、风险和给编程助手的提示词在完整规格里，这里不放。');
+    return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim() + '\n';
+  }
+
   return {
     VERSION: VERSION,
     headings: headings,
     compileSpec: compileSpec,
     renderMarkdown: renderMarkdown,
+    renderPlain: renderPlain,
     renderPrompt: renderPrompt
   };
 });

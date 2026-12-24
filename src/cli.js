@@ -21,6 +21,7 @@ var HELP = [
   '  -j, --json           输出 JSON',
   '  -p, --prompt         输出可粘贴给编程助手的提示词',
   '      --grok           同 --prompt',
+  '      --plain          用白话输出，不用看编号',
   '  -l, --lang <auto|zh|en>',
   '      --strict         置信度为低时以状态码 2 退出',
   '      --serve [port]   在本机打开浏览器演示（默认 4173）',
@@ -39,6 +40,7 @@ function parseArgs(argv) {
     idea: [],
     json: false,
     prompt: false,
+    plain: false,
     lang: 'auto',
     out: null,
     serve: false,
@@ -53,6 +55,7 @@ function parseArgs(argv) {
     else if (arg === '-v' || arg === '--version') out.version = true;
     else if (arg === '-j' || arg === '--json') out.json = true;
     else if (arg === '-p' || arg === '--prompt' || arg === '--grok') out.prompt = true;
+    else if (arg === '--plain') out.plain = true;
     else if (arg === '--strict') out.strict = true;
     else if (arg === '--serve') {
       out.serve = true;
@@ -72,7 +75,8 @@ function parseArgs(argv) {
       out.idea.push(arg);
     }
   }
-  if (out.json && out.prompt) throw new Error('--json 和 --prompt 不能一起用');
+  var modes = [out.json, out.prompt, out.plain].filter(Boolean).length;
+  if (modes > 1) throw new Error('--json、--prompt、--plain 只能选一个');
   if (['auto', 'zh', 'en'].indexOf(out.lang) === -1) throw new Error('--lang 只能是 auto、zh 或 en');
   if (!Number.isInteger(out.port) || out.port < 0 || out.port > 65535) throw new Error('--serve 端口无效');
   return out;
@@ -183,7 +187,9 @@ function render(idea, args) {
     ? spec.renderPrompt(compiled)
     : args.json
       ? JSON.stringify(compiled, null, 2) + '\n'
-      : spec.renderMarkdown(compiled);
+      : args.plain
+        ? spec.renderPlain(compiled)
+        : spec.renderMarkdown(compiled);
   return { compiled: compiled, text: text };
 }
 

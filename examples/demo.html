@@ -135,20 +135,20 @@
   <div class="wrap">
     <header>
       <p class="kicker">idea-to-spec · offline</p>
-      <h1>写代码前先收成规格</h1>
-      <p class="lede">给独立开发者和小团队。不联网，也不调用模型。它把你写出的话收成用户故事和验收标准；复制提示词即可交给编程助手。句子太短时，它拒绝。</p>
+      <h1>把想法说清楚</h1>
+      <p class="lede">不用会写代码。写下你想做的事，它整理成谁会用、做成什么样、先不要做哪些。要交给编程助手时，再复制提示词。不联网。</p>
     </header>
     <section class="composer">
       <label for="idea">你的想法</label>
-      <textarea id="idea" placeholder="例如：我想做一个能自动总结 GitHub PR 的工具"></textarea>
+      <textarea id="idea" placeholder="例如：我想做一个家庭记账，记下每笔支出，月底能看出钱花在哪"></textarea>
       <div class="chips" id="chips"></div>
       <div class="actions">
-        <button class="primary" id="go" type="button">生成规格</button>
+        <button class="primary" id="go" type="button">生成说明</button>
+        <button class="ghost" id="plain" type="button">复制说明</button>
         <button class="ghost" id="prompt" type="button">复制提示词</button>
-        <button class="ghost" id="copy" type="button">复制 Markdown</button>
-        <button class="ghost" id="download" type="button">下载 .md</button>
+        <button class="ghost" id="download" type="button">下载完整规格</button>
       </div>
-      <p class="hint">⌘/Ctrl + Enter 生成。同一句话每次结果相同。</p>
+      <p class="hint">用浏览器打开这个页面即可。同一句话每次结果相同。</p>
       <p class="status" id="status" role="status"></p>
     </section>
     <article class="sheet" id="sheet" hidden></article>
@@ -177,7 +177,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var VERSION = '0.1.2';
+  var VERSION = '0.1.3';
 
   var ZH_LEADS = [
     '请帮我做一款', '请帮我做一个', '请帮我做个', '请帮我做',
@@ -1294,14 +1294,14 @@
     }
     if (!stories.length) {
       stories.push(story(
-        tt(meta, '走完主路径', 'Finish the main path'),
+        tt(meta, '按原话做出能看见的结果', 'Get a result you can see'),
         meta.actor,
-        tt(meta, '把「' + meta.name + '」做完一次', 'to get through “' + meta.name + '” once'),
-        tt(meta, '判断这是不是该继续做的东西', 'I can tell whether it is worth continuing'),
+        tt(meta, '按「' + meta.name + '」做完一次，并看到结果', 'to finish “' + meta.name + '” once and see the result'),
+        tt(meta, '判断这是不是我想要的', 'I can tell whether this is what I wanted'),
         [
-          tt(meta, 'Given 一个符合原话的输入', 'Given an input that matches the idea'),
-          tt(meta, 'When 主路径走完', 'When the main path finishes'),
-          tt(meta, 'Then 结果还在，并且能指出它对应原话的哪一句', 'Then the result is still there and points at the sentence it came from')
+          tt(meta, 'Given 我按原话准备的内容', 'Given the content from the idea'),
+          tt(meta, 'When 我做完这一次', 'When I finish this once'),
+          tt(meta, 'Then 结果留在屏幕上，并且能对上原话', 'Then the result stays on screen and matches the sentence')
         ]));
     }
     if (!entities.length) {
@@ -1356,6 +1356,9 @@
     var bits = [];
     if (domain) bits.push(domain);
     if (labels.length) bits.push(labels.join(meta.language === 'en' ? ', ' : '、'));
+    if (!bits.length) {
+      return tt(meta, '原话没有对上现成的功能类型，所以只保留你写出的句子。', 'Nothing matched a known feature, so only the sentences you wrote are kept.');
+    }
     return tt(meta,
       '按原话识别到：' + bits.join('；') + '。没写到的功能不会帮你补上。',
       'Read from the idea: ' + bits.join('; ') + '. Features you did not mention are not filled in.');
@@ -1759,11 +1762,67 @@
     return head.concat(['', en ? 'Spec:' : '规格：', '', body, '']).join('\n');
   }
 
+  function storySentence(spec, item) {
+    var unnamed = /还没写明|unspecified/i.test(item.as || '');
+    var as = unnamed ? (spec.language === 'en' ? 'someone using it' : '使用它的人') : item.as;
+    if (spec.language === 'en') {
+      return 'As ' + (unnamed ? as : englishAs(as)) + ', I want ' + item.want + ', so that ' + item.soThat + '.';
+    }
+    return '作为' + as + '，我希望' + item.want + '，以便' + item.soThat + '。';
+  }
+
+  function renderPlain(spec) {
+    var en = spec.language === 'en';
+    var lang = en ? 'en' : 'zh';
+    var lines = [];
+    function add(title, body) {
+      lines.push('## ' + title, '');
+      body.forEach(function (line) { lines.push(line); });
+      lines.push('');
+    }
+    lines.push('# ' + (spec.name || (en ? 'Untitled' : '未命名')), '');
+    if (spec.oneLiner) lines.push(spec.oneLiner, '');
+    if (spec.warning) lines.push(spec.warning, '');
+    lines.push((en ? 'How sure: ' : '把握：') + confidenceWord(lang, spec.confidence));
+    if (spec.confidenceReason) lines.push(spec.confidenceReason);
+    lines.push('');
+    add(en ? 'What this is' : '这是什么', [spec.problem || (en ? 'Nothing was said yet.' : '还没有说出要做什么。')]);
+    var people = (spec.audience || []).map(function (item) {
+      if (/还没写明|unspecified/i.test(item.label || '')) {
+        return '- ' + (en ? 'Not named yet. Treat it as for yourself until you say who.' : '还没写是谁。先当成你自己用。');
+      }
+      return '- ' + item.label + (item.inferred ? (en ? ' (guessed from the sentence)' : '（按原话猜的）') : '');
+    });
+    add(en ? 'Who it is for' : '谁会用', people.length ? people : ['- ' + (en ? 'Not said.' : '还没写。')]);
+    var goals = (spec.goals || []).map(function (goal, index) { return (index + 1) + '. ' + goal; });
+    add(en ? 'Done looks like this' : '做成这样算完成', goals.length ? goals : [en ? 'Not written yet.' : '还没有。']);
+    var uses = [];
+    (spec.stories || []).forEach(function (item, index) {
+      if (index) uses.push('');
+      uses.push('### ' + item.title, '', storySentence(spec, item), '', en ? 'You can check it off when:' : '这样算做到了：');
+      if (item.acceptance && item.acceptance.length) {
+        item.acceptance.forEach(function (line) { uses.push('- ' + line); });
+      } else {
+        uses.push('- ' + (en ? 'Not written yet.' : '还没写。'));
+      }
+    });
+    add(en ? 'How you would use it' : '你会怎么用', uses.length ? uses : [en ? 'No story yet.' : '还没有。']);
+    var skipped = (spec.nonGoals || []).map(function (line) { return '- ' + line; });
+    add(en ? 'Leave these out for now' : '先不要做', skipped.length ? skipped : ['- ' + (en ? 'Nothing listed.' : '没有。')]);
+    var open = (spec.openQuestions || []).map(function (line, index) { return (index + 1) + '. ' + line; });
+    add(en ? 'Not decided yet' : '还没定', open.length ? open : [en ? 'Nothing open.' : '没有。']);
+    lines.push(en
+      ? 'Priorities, risks, and the prompt for a coding agent stay in the full spec.'
+      : '编号、风险和给编程助手的提示词在完整规格里，这里不放。');
+    return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim() + '\n';
+  }
+
   return {
     VERSION: VERSION,
     headings: headings,
     compileSpec: compileSpec,
     renderMarkdown: renderMarkdown,
+    renderPlain: renderPlain,
     renderPrompt: renderPrompt
   };
 });
@@ -1777,7 +1836,10 @@
       var status = document.getElementById('status');
       var latest = '';
       var latestPrompt = '';
+      var latestPlain = '';
       var samples = [
+        { label: '家庭记账', text: '我想做一个家庭记账。记下每笔支出和类别，月底能看出钱花在哪。不要登录。' },
+        { label: '读书笔记', text: '做一个自己的读书笔记。摘一句原话，写下想法，以后能按书名找到。存在这台设备上。' },
         { label: 'GitHub PR', text: '我想做一个能自动总结 GitHub PR 的工具' },
         { label: '证书监控', text: '我想做一个网站到期和 SSL 证书监控，用邮件提醒，只监控我自己的站' },
         { label: '本地待办', text: 'A local-first todo for indie hackers. No accounts. Capture a task, mark it done, keep it on this device.' },
@@ -1823,97 +1885,98 @@
         var lang = spec.language === 'en' ? 'en' : 'zh';
         var H = api.headings(lang);
         var zh = lang !== 'en';
+        var sure = { high: zh ? '大' : 'high', medium: zh ? '还行' : 'medium', low: zh ? '不够' : 'low' };
         sheet.hidden = false;
         sheet.replaceChildren();
-        var pill = el('span', { class: 'pill' + (spec.confidence === 'low' ? ' low' : '') }, [
-          (zh ? '置信度 ' : 'Confidence ') + spec.confidence
-        ]);
-        sheet.append(pill);
+        sheet.append(el('span', { class: 'pill' + (spec.confidence === 'low' ? ' low' : '') }, [
+          (zh ? '把握：' : 'How sure: ') + (sure[spec.confidence] || spec.confidence)
+        ]));
         sheet.append(el('h2', null, [spec.name]));
         sheet.append(el('p', null, [spec.oneLiner]));
         if (spec.warning) sheet.append(el('div', { class: 'warning' }, [spec.warning]));
-        sheet.append(el('p', { class: 'idea' }, [spec.sourceIdea]));
-        sheet.append(el('p', null, [spec.confidenceReason]));
+        sheet.append(el('p', { class: 'idea' }, [(zh ? '原话：' : 'You said: ') + spec.sourceIdea]));
 
-        function addList(title, items, ordered) {
-          if (title) sheet.append(el('h2', null, [title]));
+        function addList(parent, title, items, ordered) {
+          if (title) parent.append(el('h2', null, [title]));
           if (!items || !items.length) {
-            sheet.append(el('p', null, [zh ? '无' : 'None']));
+            parent.append(el('p', null, [zh ? '还没有。' : 'Nothing yet.']));
             return;
           }
-          sheet.append(list(ordered ? 'ol' : 'ul', items));
+          parent.append(list(ordered ? 'ol' : 'ul', items));
         }
 
-        sheet.append(el('h2', null, [H.problem]));
+        sheet.append(el('h2', null, [zh ? '这是什么' : 'What this is']));
         sheet.append(el('p', null, [spec.problem]));
-        sheet.append(el('h2', null, [H.audience]));
+        sheet.append(el('h2', null, [zh ? '谁会用' : 'Who it is for']));
         sheet.append(list('ul', (spec.audience || []).map(function (item) {
-          return item.label + (item.inferred ? (zh ? '（推断）' : ' (inferred)') : '');
+          if (/还没写明|unspecified/i.test(item.label || '')) {
+            return zh ? '还没写是谁。先当成你自己用。' : 'Not named yet. Treat it as for yourself until you say who.';
+          }
+          return item.label + (item.inferred ? (zh ? '（按原话猜的）' : ' (guessed)') : '');
         })));
-        var surface = (spec.platforms || []).map(function (item) {
-          return item.label + (item.inferred ? (zh ? '（推断，不是需求）' : ' (inferred, not a requirement)') : '');
-        }).join(zh ? '、' : ', ');
-        if (surface) sheet.append(el('p', null, [(zh ? '建议形态：' : 'Suggested surface: ') + surface]));
-        addList(H.assumptions, spec.assumptions, false);
-        addList(H.goals, spec.goals, true);
-        addList(H.nonGoals, spec.nonGoals, false);
-        sheet.append(el('h2', null, [H.stories]));
+        addList(sheet, zh ? '做成这样算完成' : 'Done looks like this', spec.goals, true);
+        sheet.append(el('h2', null, [zh ? '你会怎么用' : 'How you would use it']));
         (spec.stories || []).forEach(function (item) {
-          sheet.append(el('h3', null, [item.id + ' ' + item.title]));
+          sheet.append(el('h3', null, [item.title]));
+          var as = /还没写明|unspecified/i.test(item.as || '') ? (zh ? '使用它的人' : 'someone using it') : item.as;
           sheet.append(el('p', null, [zh
-            ? '作为' + item.as + '，我希望' + item.want + '，以便' + item.soThat + '。'
-            : 'As ' + item.as + ', I want ' + item.want + ', so that ' + item.soThat + '.']));
+            ? '作为' + as + '，我希望' + item.want + '，以便' + item.soThat + '。'
+            : 'As ' + as + ', I want ' + item.want + ', so that ' + item.soThat + '.']));
+          var checks = (item.acceptance || []).map(function (line) { return line; });
+          if (checks.length) {
+            sheet.append(el('p', null, [zh ? '这样算做到了：' : 'You can check it off when:']));
+            sheet.append(list('ul', checks));
+          }
         });
-        sheet.append(el('h2', null, [H.requirements]));
+        addList(sheet, zh ? '先不要做' : 'Leave these out for now', spec.nonGoals, false);
+        addList(sheet, zh ? '还没定' : 'Not decided yet', spec.openQuestions, true);
+
+        var full = el('div', null, []);
+        addList(full, H.assumptions, spec.assumptions, false);
+        full.append(el('h2', null, [H.requirements]));
         (spec.requirements || []).forEach(function (item) {
           var block = el('div', { class: 'req' });
           block.append(el('h3', null, [item.id + ' ' + item.priority + ' · ' + item.title]));
           block.append(el('p', null, [item.detail]));
-          sheet.append(block);
+          full.append(block);
         });
-        var checks = [];
-        (spec.stories || []).forEach(function (item) {
-          (item.acceptance || []).forEach(function (line, index) {
-            checks.push(item.id + '.' + (index + 1) + ' ' + line);
-          });
-        });
-        addList(H.acceptance, checks, false);
-        sheet.append(el('h2', null, [H.entities]));
+        full.append(el('h2', null, [H.entities]));
         (spec.entities || []).forEach(function (item) {
-          sheet.append(el('h3', null, [item.name]));
-          if (item.note) sheet.append(el('p', null, [item.note]));
-          sheet.append(list('ul', (item.fields || []).map(function (field) { return field; })));
+          full.append(el('h3', null, [item.name]));
+          if (item.note) full.append(el('p', null, [item.note]));
+          full.append(list('ul', (item.fields || []).map(function (field) { return field; })));
         });
-        if (!spec.entities || !spec.entities.length) sheet.append(el('p', null, [zh ? '还没有核心对象。' : 'No objects yet.']));
-        addList(H.flows, spec.flows, true);
-        addList(H.tech, spec.tech, false);
-        sheet.append(el('h2', null, [H.risks]));
-        sheet.append(list('ul', (spec.risks || []).map(function (item) { return item.title + ' — ' + item.detail; })));
-        addList(H.questions, spec.openQuestions, true);
-        sheet.append(el('h2', null, [H.milestones]));
-        (spec.milestones || []).forEach(function (item) {
-          sheet.append(el('h3', null, [item.id + ' ' + item.title]));
-          sheet.append(el('p', null, [item.detail]));
-        });
+        addList(full, H.flows, spec.flows, true);
+        addList(full, H.tech, spec.tech, false);
+        full.append(el('h2', null, [H.risks]));
+        full.append(list('ul', (spec.risks || []).map(function (item) { return item.title + ' — ' + item.detail; })));
+        addList(full, H.milestones, (spec.milestones || []).map(function (item) {
+          return item.id + ' ' + item.title + ' — ' + item.detail;
+        }), false);
         var pre = el('pre', { class: 'mono' }, [latest]);
-        var details = el('details', { class: 'noprint' }, [el('summary', null, ['Markdown']), pre]);
+        var details = el('details', { class: 'noprint' }, [
+          el('summary', null, [zh ? '完整规格（给开发）' : 'Full spec']),
+          full,
+          pre
+        ]);
         sheet.append(details);
         sheet.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
       function generate() {
         if (!api) {
-          setStatus('编译器没有加载。请在仓库根目录运行 node src/cli.js --serve');
+          setStatus('这一页的程序没有载入。请用浏览器直接打开仓库里的 examples/demo.html。');
           return;
         }
         var text = ideaBox.value.trim();
         var compiled = api.compileSpec(text);
         latest = api.renderMarkdown(compiled);
+        latestPlain = api.renderPlain(compiled);
         latestPrompt = api.renderPrompt(compiled);
         render(compiled);
         setStatus(compiled.confidence === 'low'
-          ? '这份不能直接拿去写代码。复制提示词时，助手应该先提问。'
-          : '已生成。复制提示词即可交给编程助手。');
+          ? '这句话还不够。先写清谁在用、怎样算做完。'
+          : '说明好了。可以复制，也可以把提示词交给编程助手。');
       }
 
       document.getElementById('chips').append(el('div', null, samples.map(function (sample) {
@@ -1934,9 +1997,10 @@
           setStatus(ok ? '已复制提示词。' : '复制失败，请从下方原文里手动选择。');
         });
       });
-      document.getElementById('copy').addEventListener('click', function () {
-        if (!latest) { generate(); }
-        copyText(latest).then(function (ok) { setStatus(ok ? '已复制 Markdown。' : '复制失败，请从下方原文里手动选择。'); });
+      document.getElementById('plain').addEventListener('click', function () {
+        if (!latestPlain) generate();
+        if (!latestPlain) return;
+        copyText(latestPlain).then(function (ok) { setStatus(ok ? '已复制说明。' : '复制失败，请从页面上手动选择。'); });
       });
       document.getElementById('download').addEventListener('click', function () {
         if (!latest) generate();

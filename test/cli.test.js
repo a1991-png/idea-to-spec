@@ -71,6 +71,17 @@ test('prompt is pasteable for any agent and refuses a vague idea', function () {
   assert.notEqual(both.status, 0);
 });
 
+test('plain output is the everyday view', function () {
+  var help = run(['--help']);
+  assert.match(help.stdout, /--plain/);
+  var plain = run(['--plain', '我想做一个家庭记账，记下每笔支出，不要登录']);
+  assert.equal(plain.status, 0);
+  assert.match(plain.stdout, /先不要做/);
+  assert.doesNotMatch(plain.stdout, /FR-1/);
+  var both = run(['--plain', '--json', 'x']);
+  assert.notEqual(both.status, 0);
+});
+
 test('json, prompt conflict, and unknown flag', function () {
   var json = run(['--json', '我想做一个能自动总结 GitHub PR 的工具']);
   assert.equal(json.status, 0);

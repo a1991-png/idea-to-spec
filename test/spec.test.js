@@ -67,6 +67,17 @@ test('english local todo keeps the constraints', function () {
   assert.match(md, /network/i);
 });
 
+test('plain language keeps the decision and drops the ids', function () {
+  var compiled = spec.compileSpec('我想做一个家庭记账，记下每笔支出，不要登录');
+  var plain = spec.renderPlain(compiled);
+  assert.match(plain, /谁会用/);
+  assert.match(plain, /先不要做/);
+  assert.match(plain, /不要登录|账号/);
+  assert.doesNotMatch(plain, /FR-1|US-1/);
+  var vague = spec.renderPlain(spec.compileSpec('做个app'));
+  assert.match(vague, /不要写代码/);
+});
+
 test('a vague idea is not a build contract', function () {
   var compiled = spec.compileSpec('做个app');
   var md = spec.renderMarkdown(compiled);
@@ -122,6 +133,7 @@ test('checked-in examples and demo match the compiler', function () {
   disk.ideas.forEach(function (idea) {
     assert.ok(disk.demo.includes(idea.text), idea.file);
   });
-  assert.match(disk.demo, /复制提示词/);
+  assert.match(disk.demo, /复制说明/);
+  assert.match(disk.demo, /renderPlain/);
   assert.match(disk.demo, /renderPrompt/);
 });
