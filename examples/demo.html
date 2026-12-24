@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>idea-to-spec</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --card: #1a1a1a;
+      --border: #2a2a2a;
+      --text: #e5e5e5;
+      --accent: #3b82f6;
+    }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 2rem;
+      line-height: 1.6;
+    }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { font-size: 1.8rem; margin-bottom: 0.5rem; }
+    .subtitle { color: #888; margin-bottom: 2rem; }
+    textarea {
+      width: 100%;
+      height: 120px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 1rem;
+      font-size: 1rem;
+      resize: vertical;
+    }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 1rem;
+    }
+    button:hover { opacity: 0.9; }
+    .output {
+      margin-top: 2rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      white-space: pre-wrap;
+      font-family: ui-monospace, monospace;
+      font-size: 0.9rem;
+    }
+    .copy-btn {
+      background: #333;
+      margin-left: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>idea-to-spec</h1>
+    <p class="subtitle">把模糊想法变成清晰的技术规格</p>
+
+    <textarea id="idea" placeholder="输入你的想法，例如：我想做一个能自动总结 GitHub PR 的工具"></textarea>
+    <br>
+    <button onclick="generate()">生成规格</button>
+    <button class="copy-btn" onclick="copyOutput()">复制结果</button>
+
+    <div id="output" class="output" style="display:none;"></div>
+  </div>
+
+  <script>
+    function generate() {
+      const idea = document.getElementById('idea').value.trim() || '一个帮助开发者理清需求的小工具';
+      const spec = `# 技术规格：${idea}
+
+## 1. 背景与目标
+将用户提供的模糊想法转化为可执行的技术规格，减少开发前的模糊地带。
+
+## 2. 用户故事
+- 作为一名独立开发者，我希望输入一个想法后，能得到清晰的功能边界和验收标准，以便我能直接开始开发。
+- 作为团队成员，我希望看到结构化的输出，方便和 Grok 同步需求。
+
+## 3. 核心功能
+1. 接收自然语言描述的想法
+2. 提取核心目标与用户价值
+3. 生成用户故事
+4. 列出验收标准
+5. 识别潜在风险与边界情况
+6. 输出可直接喂给 AI 编程助手的格式
+
+## 4. 验收标准
+- Given 用户输入一个想法描述
+- When 工具处理完成
+- Then 输出包含目标、用户故事、验收标准、风险提示
+
+## 5. 技术建议
+- 纯前端实现，零依赖
+- 后续可接入 Grok API 做智能扩展
+
+## 6. 风险与边界
+- 输入过于模糊时输出质量下降
+- 生成内容需人工复核
+
+---
+*由 idea-to-spec 生成 | 可直接复制给 Grok 继续开发*`;
+
+      const output = document.getElementById('output');
+      output.textContent = spec;
+      output.style.display = 'block';
+    }
+
+    function copyOutput() {
+      const text = document.getElementById('output').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('已复制到剪贴板');
+      });
+    }
+  </script>
+</body>
+</html>
